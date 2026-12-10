@@ -69,9 +69,10 @@ impl Required {
     /// does.
     #[must_use]
     pub fn unmet_by(&self, identity: &AuthenticatedIdentity) -> Option<String> {
-        let values = self.values(identity);
+        // Read in place where the claim is met; collected only for a denial.
+        let mut values = identity.evidence_values(&self.name).peekable();
 
-        if values.is_empty() {
+        if values.peek().is_none() {
             return Some(format!(
                 "the message identity carries no claim '{}'",
                 self.name
@@ -79,10 +80,10 @@ impl Required {
         }
 
         match &self.value {
-            Some(expected) if !values.contains(&expected.as_str()) => Some(format!(
+            Some(expected) if !values.any(|value| value == expected.as_str()) => Some(format!(
                 "claim '{}' is '{}', and this requires '{expected}'",
                 self.name,
-                values.join(", ")
+                self.values(identity).join(", ")
             )),
             _ => None,
         }
