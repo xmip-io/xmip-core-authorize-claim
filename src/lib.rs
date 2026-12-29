@@ -14,7 +14,8 @@
 //! the claim's values must equal it. Every required claim must be met; the
 //! first that is not is the denial, and it says whether the claim was
 //! missing or wrong and what it was, so a token from the right issuer with
-//! the wrong audience reads differently from no token at all.
+//! the wrong audience reads differently from no token at all. A policy that
+//! requires no claim would allow every Message, and is refused as it is made.
 //!
 //! Message layer (ADR-0050 section 5): the identity judged is the message
 //! identity, and the capability consults this policy only where one exists.
@@ -23,7 +24,7 @@
 //! next policy — `None` — because a claim needed to run work in a Process is
 //! not a claim needed to post into a Receive Location.
 
-use authorize::{Action, Attempt, Authorizer, Decision};
+use authorize::{Action, Attempt, AuthorizeError, Authorizer, Decision};
 use context::{AuthenticatedIdentity, IdentityFacts};
 use std::fmt;
 use xcore::Layer;
@@ -100,7 +101,7 @@ impl fmt::Display for Required {
 }
 
 /// The claims the message identity must carry, at the points this applies.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Claim {
     required: Vec<Required>,
     /// The points this policy speaks at. Empty means all three.
@@ -108,15 +109,22 @@ pub struct Claim {
 }
 
 impl Claim {
-    #[must_use]
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    #[must_use]
-    pub fn requiring(mut self, required: Required) -> Self {
-        self.required.push(required);
-        self
+    /// A policy requiring every one of these claims.
+    ///
+    /// # Errors
+    /// No claim is required.
+    pub fn requiring(required: impl IntoIterator<Item = Required>) -> Result<Self, AuthorizeError> {
+        let required: Vec<Required> = required.into_iter().collect();
+        if required.is_empty() {
+            return Err(AuthorizeError::new(
+                "the claim policy requires no claim, which would allow every Message: \
+                 name the claims it requires",
+            ));
+        }
+        Ok(Self {
+            required,
+            actions: Vec::new(),
+        })
     }
 
     /// Confine the policy to this point. Unconfined, it speaks at all three.
@@ -200,11 +208,20 @@ mod tests {
     }
 
     fn approvers() -> Claim {
-        Claim::new()
-            .requiring(Required::equal("iss", "https://idp.example"))
-            .requiring(Required::equal("groups", "approvers"))
-            .requiring(Required::present("tenant"))
-            .at(Action::Process)
+        Claim::requiring([
+            Required::equal("iss", "https://idp.example"),
+            Required::equal("groups", "approvers"),
+            Required::present("tenant"),
+        ])
+        .expect("the policy should name its claims")
+        .at(Action::Process)
+    }
+
+    #[test]
+    fn a_policy_that_requires_no_claim_is_refused_as_it_is_made() {
+        let refused = Claim::requiring([]).expect_err("an empty policy allows every Message");
+
+        assert!(refused.message.contains("requires no claim"), "{refused}");
     }
 
     #[test]
@@ -268,13 +285,15 @@ mod tests {
     fn with_no_message_identity_there_is_nothing_to_judge() {
         let facts = IdentityFacts::evaluate(Alignment::None, tls(), None);
 
-        let decision = Claim::new()
-            .requiring(Required::present("iss"))
-            .decide(&facts, &Attempt::now(Action::Process, "Approval"));
+        let policy = Claim::requiring([Required::present("iss")])
+            .expect("the policy should name its claims");
 
-        assert_eq!(decision, None);
-        assert_eq!(Claim::new().layer(), Layer::Message);
-        assert_eq!(Claim::new().name(), "claim");
+        assert_eq!(
+            policy.decide(&facts, &Attempt::now(Action::Process, "Approval")),
+            None
+        );
+        assert_eq!(policy.layer(), Layer::Message);
+        assert_eq!(policy.name(), "claim");
     }
 
     #[test]

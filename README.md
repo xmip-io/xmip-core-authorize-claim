@@ -1,6 +1,6 @@
 # xmip-core-authorize-claim
 
-Claim authorization: a claim the message identity carries — from a JWT, an ID token, a SAML assertion — its presence and its value against a rule; a message-layer policy. A technology of [xmip-core-authorize](https://github.com/xmip-io/xmip-core-authorize).
+Claim authorization: a claim the message identity carries — from a JWT, an ID token, a SAML assertion — its presence and its value against a rule; a message-layer policy, refused where it requires no claim. A technology of [xmip-core-authorize](https://github.com/xmip-io/xmip-core-authorize).
 
 ## Verification
 
