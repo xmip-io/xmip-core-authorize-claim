@@ -1,10 +1,10 @@
 [package]
-name = "xmip-core-authorize-claim"
+name = "xmip-core-identity-claim"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/xmip-io/xmip-core-authorize-claim"
-description = "Claim authorization: a claim the message identity carries — from a JWT, an ID token, a SAML assertion — its presence and its value against a rule; a message-layer policy. A xmip-core-authorize technology."
+repository = "https://github.com/xmip-io/xmip-core-identity-claim"
+description = "Claim authorization: a claim the message identity carries — from a JWT, an ID token, a SAML assertion — its presence and its value against a rule; a message-layer policy. A xmip-core-identity technology."
 publish.workspace = true
 
 [lib]
@@ -14,7 +14,7 @@ path = "src/lib.rs"
 # A Technology depends on its parent Capability, never the reverse
 # (repository-model.md). The Authorizer trait is authorize's, the facts it
 # judges are context's, and the layer is xmip-core's.
-authorize = { workspace = true }
+identity = { workspace = true }
 context = { workspace = true }
 xcore = { workspace = true }
 

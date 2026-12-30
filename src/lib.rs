@@ -1,12 +1,12 @@
 #![forbid(unsafe_code)]
 
-//! Claim authorization — a technology of `xmip-core-authorize`.
+//! Claim authorization — a technology of `xmip-core-identity`.
 //!
 //! One policy: a claim the identity carries, its value against a rule. A
 //! token names more than a subject — an issuer, an audience, the groups a
 //! directory put the subject in, a tenant — and the verifier that accepted it
-//! (`authenticate/jwt`, `authenticate/oidc`, `authenticate/saml`) records
-//! each claim on the identity's evidence under the claim's own name, one
+//! (`identity_jwt::authenticate`, `identity_oidc::authenticate`,
+//! `identity_saml::authenticate`) records each claim on the identity's evidence under the claim's own name, one
 //! entry per value where a claim has several. This policy reads them there:
 //! `iss`, `aud`, `groups`, `tenant`, or whatever name the token used.
 //!
@@ -24,8 +24,8 @@
 //! next policy — `None` — because a claim needed to run work in a Process is
 //! not a claim needed to post into a Receive Location.
 
-use authorize::{Action, Attempt, AuthorizeError, Authorizer, Decision};
 use context::{AuthenticatedIdentity, IdentityFacts};
+use identity::authorize::{Action, Attempt, AuthorizeError, Authorizer, Decision};
 use std::fmt;
 use xcore::Layer;
 
